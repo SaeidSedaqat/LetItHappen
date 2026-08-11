@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What's on your mind?</title>
+<link rel="preload" as="image" href="https://wallpaperaccess.com/full/22667839.jpg">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    background-color: #1a120b; /* warm placeholder so it doesn't flash white while loading */
+    background-image: url('https://wallpaperaccess.com/full/22667839.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* On tall/narrow (portrait/mobile) screens, shift focus to the circle on the right side of the cover */
+  @media (max-aspect-ratio: 4/5) {
+    body {
+      background-position: right center;
+      background-attachment: scroll; /* fixed attachment can misbehave on mobile browsers */
+    }
+  }
+
+  .container {
+    position: relative;
+    width: 90%;
+    max-width: 560px;
+    text-align: center;
+  }
+
+  #ui-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+
+  #ui-panel.loaded {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #ui-panel.hidden {
+    opacity: 0;
+    transform: translateY(0);
+    pointer-events: none;
+    transition: opacity 1s ease;
+  }
+
+  label {
+    color: #fff;
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-shadow:
+      -1px -1px 0 #000,
+      1px -1px 0 #000,
+      -1px 1px 0 #000,
+      1px 1px 0 #000,
+      0 2px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  #thought-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 22px;
+    font-size: 1.25rem;
+    font-family: inherit;
+    border: 1px solid rgba(200, 140, 255, 0.3);
+    border-radius: 12px;
+    outline: none;
+    background: rgba(90, 40, 130, 0.35);
+    color: #fff;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: border 0.2s ease, background 0.2s ease;
+    resize: vertical;
+    min-height: 180px;
+    line-height: 1.5;
+  }
+
+  #thought-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  #thought-input:focus {
+    border-color: rgba(200, 140, 255, 0.65);
+    background: rgba(90, 40, 130, 0.5);
+  }
+
+  #submit-btn {
+    padding: 14px 30px;
+    font-size: 1.15rem;
+    font-weight: 500;
+    border: 1px solid rgba(200, 140, 255, 0.4);
+    border-radius: 8px;
+    background: rgba(140, 70, 200, 0.4);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+
+  #submit-btn:hover {
+    background: rgba(140, 70, 200, 0.6);
+  }
+
+  #submit-btn:active {
+    transform: scale(0.97);
+  }
+
+  #reveal-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    color: #fff;
+    font-size: 3.2rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    text-shadow:
+      -1.5px -1.5px 0 #000,
+      1.5px -1.5px 0 #000,
+      -1.5px 1.5px 0 #000,
+      1.5px 1.5px 0 #000,
+      0 2px 12px rgba(0,0,0,0.6);
+    pointer-events: none;
+  }
+
+  #reveal-text.visible {
+    opacity: 1;
+  }
+
+  /* Responsive tweaks */
+  @media (max-width: 480px) {
+    #ui-panel {
+      gap: 16px;
+    }
+    label {
+      font-size: 1.5rem;
+    }
+    #thought-input {
+      font-size: 1.1rem;
+      padding: 16px 16px;
+      min-height: 140px;
+    }
+    #reveal-text {
+      font-size: 2.2rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="ui-panel">
+    <label for="thought-input">What's on your mind?</label>
+    <textarea id="thought-input" autocomplete="off" rows="6"></textarea>
+    <button id="submit-btn">That's on my mind</button>
+  </div>
+  <div id="reveal-text">Let it happen, bro.</div>
+</div>
+
+<audio id="bg-audio" src="https://dl.musicdel.ir/Music/1404/06/Tame%20Impala-Let%20It%20Happen%20-musicdel.ir.mp3" preload="auto"></audio>
+
+<script>
+  const uiPanel = document.getElementById('ui-panel');
+  const revealText = document.getElementById('reveal-text');
+  const submitBtn = document.getElementById('submit-btn');
+  const input = document.getElementById('thought-input');
+  const audio = document.getElementById('bg-audio');
+
+  // Lazy-reveal the input UI once the background image has finished loading
+  function showUI() {
+    uiPanel.classList.add('loaded');
+  }
+
+  const bgImg = new Image();
+  bgImg.onload = showUI;
+  bgImg.onerror = showUI; // show UI anyway if image fails
+  bgImg.src = 'https://wallpaperaccess.com/full/22667839.jpg';
+
+  // Fallback in case the image is already cached and onload doesn't fire in time
+  setTimeout(showUI, 1500);
+
+  function fadeInAudio(durationMs) {
+    audio.volume = 0;
+    const steps = 20;
+    const stepTime = durationMs / steps;
+    const stepAmount = 1 / steps;
+    let current = 0;
+
+    const fade = setInterval(() => {
+      current += stepAmount;
+      audio.volume = Math.min(current, 1);
+      if (current >= 1) {
+        clearInterval(fade);
+      }
+    }, stepTime);
+  }
+
+  submitBtn.addEventListener('click', () => {
+    // Start audio playback directly within the click handler
+    try {
+      audio.currentTime = 153;
+    } catch (e) {
+      audio.addEventListener('loadedmetadata', () => {
+        audio.currentTime = 153;
+      }, { once: true });
+    }
+
+    audio.volume = 0;
+    audio.play().then(() => {
+      fadeInAudio(500);
+    }).catch(() => {
+      // Playback failed silently (e.g. browser restriction)
+    });
+
+    // Fade out the input UI
+    uiPanel.classList.add('hidden');
+
+    // After fade-out completes, show the reveal text
+    setTimeout(() => {
+      revealText.classList.add('visible');
+    }, 1000);
+  });
+</script>
+
+</body>
+</html>
